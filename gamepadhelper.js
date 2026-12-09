@@ -355,18 +355,46 @@ export function setVRSession(session) {
     vrSerssion = session;
 }
 
+// An ADL popup menu (spawnMenu) is a pad zone too, but it is NOT a dialog:
+// isDialogOpen() stays false while one is open, so without this check pad
+// input fell through to the host game and menus were uninteractable.
 export function checkIfADLUp() {
     if(!adl) {
         return false;
     }
 
-    const dialog = adl.isDialogOpen();
+    if(adl.isDialogOpen()) {
+        return true;
+    }
 
-    if(dialog) {
-        return dialog;
+    // Bundles can carry two ADL module instances (host copy + a nested
+    // copy inside an engine dependency); the instance GamepadHelper was
+    // handed may not be the one that opened the dialog, so its
+    // isDialogOpen() state can be stale. The visible overlay host is
+    // ground truth regardless of which instance created it.
+    const host = document.querySelector(".adl-overlay-host");
+
+    if(host && checkElementVisibility(host)) {
+        return true;
+    }
+
+    if(getOpenPopupMenu()) {
+        return true;
     }
 
     return false;
+}
+
+function getOpenPopupMenu() {
+    const menus = document.querySelectorAll(".adl-menu");
+
+    for(let i = 0; i < menus.length; i++) {
+        if(checkElementVisibility(menus[i])) {
+            return menus[i];
+        }
+    }
+
+    return null;
 }
 
 export function setADLInstance(adlInstance) {
@@ -475,16 +503,25 @@ export function handleUIGamepadSelection(element, btn) {
 
 export function getADLPadZone() {
     const zones = document.querySelectorAll(".adlPadZone");
+    let lastVisible = null;
 
-    // loop through and see if the zone is visible
     for(let i = 0; i < zones.length; i++) {
         const zone = zones[i];
-        if(checkElementVisibility(zone)) {
+
+        if(!checkElementVisibility(zone)) {
+            continue;
+        }
+
+        // Dialogs outrank menus: a modal dialog is the active zone even
+        // if a (stale) menu element still lingers in the DOM.
+        if(zone.classList.contains("adl-dialog")) {
             return zone;
         }
+
+        lastVisible = zone;
     }
 
-    return null;
+    return lastVisible;
 }
 
 export function adlMenuPadDown(button) {
@@ -562,7 +599,17 @@ export function adlMenuPadDown(button) {
 
     if(button == "b") {
         adlSelectedItem = null;
-        adl.dismissDialogWindow();
+
+        // A visible overlay host may belong to the other ADL instance;
+        // dismissDialogWindow on either instance hides the shared host,
+        // so prefer the held instance but fall back to DOM dismissal.
+        if(adl.isDialogOpen() || document.querySelector(".adl-overlay-host")) {
+            adl.dismissDialogWindow();
+        }
+
+        if(adl.closeAllPopupMenus) {
+            adl.closeAllPopupMenus();
+        }
     }
 }
 
@@ -1662,7 +1709,20 @@ function getGamepadSelectableElements(useParent = null) {
         const element = allEles[i];
         const visible = checkElementVisibility(element);
 
-        if(visible) {
+        // Never leak selection into an inert background (modal dialogs
+        // mark everything outside the overlay host inert).
+        let inInert = false;
+        let anc = element;
+
+        while(anc) {
+            if(anc.inert) {
+                inInert = true;
+                break;
+            }
+            anc = anc.parentElement;
+        }
+
+        if(visible && !inInert) {
             selectableEles.push(element);
         }
     }
@@ -1718,6 +1778,7 @@ export default {
     setManualPolling,
     setVRSession,
     checkIfADLUp,
+    getOpenPopupMenu,
     setADLInstance,
     handleUIGamepadSelection,
     adlMenuPadDown,
