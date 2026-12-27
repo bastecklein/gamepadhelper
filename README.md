@@ -4,11 +4,13 @@ Simple JavaScript library for handling gamepad input in web-based games, includi
 
 ## Install
 
+Install directly from GitHub:
+
 ```bash
-npm install gamepadhelper
+npm install https://github.com/bastecklein/gamepadhelper.git
 ```
 
-Note: `package.json` pulls `common-helpers` and `input-helper` directly from GitHub (`bastecklein/common-helpers` and `bastecklein/input-helper`).
+Its dependencies (`common-helpers` and `input-helper`) are also installed directly from GitHub.
 
 ## Usage
 
