@@ -1,5 +1,15 @@
 # gamepadhelper changelog
 
+## Unreleased
+
+### Fixed
+
+- Release held buttons and axis directions and reset active axis velocities to `0` before firing `onDisconnect` when a gamepad disconnects (PR #1)
+
+### Added
+
+- Node disconnect regression test in `test/disconnect.js`
+
 ## 1.2.0 - 2025-05-17
 
 ### Fixed

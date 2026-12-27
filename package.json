@@ -22,6 +22,9 @@
         "url": "https://github.com/bastecklein/gamepadhelper"
     },
     "main": "gamepadhelper.js",
+    "scripts": {
+        "test": "node --test"
+    },
     "config": {},
     "dependencies": {
         "common-helpers": "https://github.com/bastecklein/common-helpers.git",
