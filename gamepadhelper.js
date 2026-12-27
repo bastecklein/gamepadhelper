@@ -1386,6 +1386,36 @@ function onGamepadDisconnected(e) {
 
     const idx = e.gamepad.index;
 
+    const buttonStates = pads.traditional[idx] || {};
+    const velocities = pads.traditionalVelocities[idx] || {};
+    const directions = {};
+
+    // Match a neutral poll: buttons first, then each axis direction and velocity.
+    for(const button of Object.keys(buttonStates)) {
+        if(!buttonStates[button]) {
+            continue;
+        }
+
+        const direction = /^a(\d+)(pos|neg)$/.exec(button);
+
+        if(direction) {
+            directions[direction[1]] = button;
+        } else {
+            reportUp(idx, Number(button));
+        }
+    }
+
+    // Extra axes can have digital directions without a named velocity.
+    for(const axis of Object.keys({ ...velocities, ...directions })) {
+        if(directions[axis]) {
+            reportUp(idx, directions[axis]);
+        }
+
+        if(velocities[axis]) {
+            reportVelocity(idx, Number(axis), 0);
+        }
+    }
+
     delete pads.traditional[idx];
     delete pads.traditionalVelocities[idx];
 
